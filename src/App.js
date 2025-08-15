@@ -1,24 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import { motion, useAnimation } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
-import { MapPin, Clock, Calendar, Utensils, Volume2, VolumeX } from 'lucide-react';
+import { MapPin, Clock, Calendar, Utensils, Volume2, VolumeX, Heart, Star } from 'lucide-react';
 
 // ========== UTIL & MINI-COMPS ==========
 const targetDate = new Date('2025-08-18T03:05:00');
 
-const AnimatedSection = ({ children, className = '' }) => {
+const AnimatedSection = ({ children, className = '', delay = 0 }) => {
   const controls = useAnimation();
-  const [ref, inView] = useInView({ triggerOnce: true, threshold: 0.2 });
-  useEffect(() => { if (inView) controls.start('visible'); }, [controls, inView]);
+  const [ref, inView] = useInView({ triggerOnce: true, threshold: 0.1 });
+  
+  useEffect(() => { 
+    if (inView) {
+      controls.start('visible');
+    }
+  }, [controls, inView]);
 
   return (
     <motion.section
       ref={ref}
       animate={controls}
       initial="hidden"
-      variants={{ visible: { opacity: 1, y: 0 }, hidden: { opacity: 0, y: 40 } }}
-      transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
-      className={`py-20 md:py-24 px-6 relative z-10 ${className}`}
+      variants={{ 
+        visible: { opacity: 1, y: 0, scale: 1 }, 
+        hidden: { opacity: 0, y: 60, scale: 0.95 } 
+      }}
+      transition={{ 
+        duration: 0.8, 
+        delay,
+        ease: [0.25, 0.46, 0.45, 0.94] 
+      }}
+      className={`py-16 md:py-20 px-4 relative z-10 ${className}`}
     >
       {children}
     </motion.section>
@@ -26,17 +38,26 @@ const AnimatedSection = ({ children, className = '' }) => {
 };
 
 const OrnateDivider = () => (
-  <div className="ornate-divider" aria-hidden="true">
+  <motion.div 
+    className="ornate-divider" 
+    aria-hidden="true"
+    initial={{ opacity: 0, scale: 0.8 }}
+    whileInView={{ opacity: 1, scale: 1 }}
+    transition={{ duration: 0.6 }}
+  >
     <span className="line" />
-    <svg className="gem" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2"><path d="M12 2 L15.09 8.26 L22 9.27 L17 14.14 L18.18 21.02 L12 17.77 L5.82 21.02 L7 14.14 L2 9.27 L8.91 8.26 L12 2 Z" /></svg>
+    <div className="gem-container">
+      <Star className="gem-icon" />
+      <div className="gem-glow" />
+    </div>
     <span className="line" />
-  </div>
+  </motion.div>
 );
 
 const Countdown = () => {
   const calculate = () => {
     const diff = +targetDate - +new Date();
-    if (diff <= 0) return { days:0,hours:0,minutes:0,seconds:0 };
+    if (diff <= 0) return { days:0, hours:0, minutes:0, seconds:0 };
     return {
       days: Math.floor(diff/86400000),
       hours: Math.floor((diff/3600000)%24),
@@ -44,102 +65,115 @@ const Countdown = () => {
       seconds: Math.floor((diff/1000)%60),
     };
   };
-  const [t, setT] = useState(calculate());
-  useEffect(() => { const id = setInterval(()=>setT(calculate()), 1000); return ()=>clearInterval(id); }, []);
+  
+  const [time, setTime] = useState(calculate());
+  
+  useEffect(() => { 
+    const id = setInterval(() => setTime(calculate()), 1000); 
+    return () => clearInterval(id); 
+  }, []);
+  
   return (
     <div className="countdown">
-      {Object.entries(t).map(([k,v])=>(
-        <div key={k} className="box">
-          <span className="num">{String(v).padStart(2,'0')}</span>
-          <span className="unit">{k}</span>
-        </div>
+      {Object.entries(time).map(([key, value], index) => (
+        <motion.div 
+          key={key} 
+          className="countdown-box"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: index * 0.1, duration: 0.6 }}
+        >
+          <motion.span 
+            className="countdown-num"
+            key={value}
+            initial={{ y: -20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 0.3 }}
+          >
+            {String(value).padStart(2,'0')}
+          </motion.span>
+          <span className="countdown-unit">{key}</span>
+        </motion.div>
       ))}
     </div>
   );
 };
 
-// ========== LIVING BACKGROUND (PURE CSS/SVG) ==========
+// ========== ENHANCED BACKGROUND ==========
 const DivineWeddingBackground = ({ playSound }) => {
-  // generate petals once
-  const petals = Array.from({length: 36}).map((_,i)=>({
-    left: Math.random()*100,
-    delay: -(Math.random()*20),
-    dur: 12 + Math.random()*18,
-    size: 10 + Math.random()*18,
-    rot: 120 + Math.random()*240
+  const petals = Array.from({length: 40}).map((_, i) => ({
+    left: Math.random() * 100,
+    delay: -(Math.random() * 25),
+    dur: 15 + Math.random() * 20,
+    size: 8 + Math.random() * 16,
+    rot: 120 + Math.random() * 240,
+    opacity: 0.6 + Math.random() * 0.4
   }));
+
   return (
     <div className="bg-stage" aria-hidden="true">
-      {/* temple sky gradient + silhouette */}
+      {/* Enhanced gradient background */}
+      <div className="gradient-bg" />
+      
+      {/* Animated particles */}
+      <div className="particles">
+        {Array.from({length: 20}).map((_, i) => (
+          <div key={i} className="particle" style={{
+            left: `${Math.random() * 100}%`,
+            animationDelay: `${Math.random() * 10}s`,
+            animationDuration: `${8 + Math.random() * 12}s`
+          }} />
+        ))}
+      </div>
+
+      {/* Temple silhouette with better design */}
       <svg className="layer temple" viewBox="0 0 1440 900" preserveAspectRatio="none">
         <defs>
-          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ffedd5"/>
-            <stop offset="70%" stopColor="#fdebd1"/>
-            <stop offset="100%" stopColor="#f9d7a7"/>
-          </linearGradient>
-          <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#b98912"/><stop offset="100%" stopColor="#f1d384"/>
+          <linearGradient id="templeGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="rgba(139, 69, 19, 0.3)"/>
+            <stop offset="100%" stopColor="rgba(92, 51, 23, 0.5)"/>
           </linearGradient>
         </defs>
-        <rect width="1440" height="900" fill="url(#sky)" />
-        {/* distant temple silhouette */}
-        <g fill="#b45309" opacity="0.25">
-          <path d="M0,700 L200,700 C260,600 340,600 420,700 L520,700 C600,580 760,580 840,700 L1000,700 C1100,580 1260,600 1340,700 L1440,700 L1440,900 L0,900 Z"/>
-          <path d="M260,620 c40,-120 140,-160 180,-40 l10,40 h-190z"/>
-          <path d="M980,610 c30,-120 120,-160 160,-40 l8,40 h-168z"/>
-        </g>
-        {/* subtle sun glow */}
-        <circle cx="1080" cy="180" r="180" fill="url(#gold)" opacity="0.20"/>
+        <path 
+          d="M0,650 Q200,550 400,650 T800,650 Q1000,550 1200,650 T1440,650 L1440,900 L0,900 Z" 
+          fill="url(#templeGrad)" 
+        />
       </svg>
 
-      {/* toran/garland across top */}
-      <svg className="layer toran" viewBox="0 0 1440 180" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="toranThread" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#7a1818"/><stop offset="100%" stopColor="#b91c1c"/>
-          </linearGradient>
-        </defs>
-        <path d="M0,50 C300,120 1140,-10 1440,70" fill="none" stroke="url(#toranThread)" strokeWidth="8"/>
-        {Array.from({length: 20}).map((_,i)=>(
-          <g key={i} className="toran-flower" transform={`translate(${60+i*70}, ${i%2?48:62})`}>
-            <circle r="12" fill="#ffd1dc" stroke="#ff6f91" strokeWidth="4"/>
-            <circle r="4" fill="#b91c1c"/>
-          </g>
-        ))}
-      </svg>
-
-      {/* mandap pillars + sacred fire + diyas */}
-      <div className="layer mandap">
-        <div className="pillar left" />
-        <div className="pillar right" />
-        <div className="fire">
-          <div className="flame f1"/><div className="flame f2"/><div className="flame f3"/>
-          <div className="smoke s1"/><div className="smoke s2"/>
-        </div>
-        <div className="diyas">
-          <div className="diya"><span/></div>
-          <div className="diya"><span/></div>
+      {/* Enhanced mandap */}
+      <div className="mandap-enhanced">
+        <div className="pillar-enhanced left" />
+        <div className="pillar-enhanced right" />
+        <div className="sacred-fire">
+          <div className="fire-base" />
+          <div className="flame enhanced-f1"/>
+          <div className="flame enhanced-f2"/>
+          <div className="flame enhanced-f3"/>
+          <div className="fire-glow" />
         </div>
       </div>
 
-      {/* petal shower */}
-      <div className="petals">
-        {petals.map((p,i)=>(
-          <span key={i} style={{
-            left: `${p.left}vw`,
-            animationDuration: `${p.dur}s`,
-            animationDelay: `${p.delay}s`,
-            width:`${p.size}px`, height:`${p.size*0.6}px`,
-            transform:`rotate(${p.rot}deg)`
-          }}/>
+      {/* Enhanced petal shower */}
+      <div className="petals-enhanced">
+        {petals.map((p, i) => (
+          <span 
+            key={i} 
+            className="petal"
+            style={{
+              left: `${p.left}vw`,
+              animationDuration: `${p.dur}s`,
+              animationDelay: `${p.delay}s`,
+              width: `${p.size}px`, 
+              height: `${p.size * 0.7}px`,
+              opacity: p.opacity,
+              transform: `rotate(${p.rot}deg)`
+            }}
+          />
         ))}
       </div>
 
-      {/* gentle vignette for readability */}
-      <div className="vignette" />
-      {/* Optional audio (muted by default) */}
-      <audio id="bg-raag" src="" loop autoPlay muted={!playSound}/>
+      {/* Elegant vignette */}
+      <div className="elegant-vignette" />
     </div>
   );
 };
@@ -149,204 +183,799 @@ export default function App() {
   const [sound, setSound] = useState(false);
 
   return (
-    <div className="site">
+    <div className="enhanced-site">
       <DivineWeddingBackground playSound={sound} />
 
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=EB+Garamond:wght@400;600&family=Tiro+Telugu&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Crimson+Text:wght@400;600&family=Cinzel+Decorative:wght@400;700&family=Tiro+Telugu&display=swap');
 
-        :root{
-          --maroon-900:#4a0404; --maroon-800:#6a040f; --gold:#d4af37; --parchment:#fdf6e3;
-        }
-        *{box-sizing:border-box}
-        body{margin:0;background:var(--parchment);color:var(--maroon-900);font-family:'EB Garamond',serif}
-        .font-cinzel{font-family:'Cinzel Decorative',cursive}
-        .font-telugu{font-family:'Tiro Telugu',serif}
-
-        /* gold frame */
-        .site:before, .site:after{
-          content:""; position:fixed; inset:14px; pointer-events:none; z-index:5;
-          border:2px solid rgba(212,175,55,.55); filter:drop-shadow(0 0 6px rgba(212,175,55,.25));
-        }
-        .site:after{ inset:24px; border-color:rgba(212,175,55,.30)}
-
-        /* background stage */
-        .bg-stage{position:fixed; inset:0; z-index:0; overflow:hidden}
-        .layer{position:absolute; inset:0}
-        .temple{animation:slow-pan 50s linear infinite}
-        @keyframes slow-pan { 0%{transform:translateX(0)} 100%{transform:translateX(-2%)} }
-
-        .toran{height:160px; top:0; left:0; right:0; animation:sway 6s ease-in-out infinite}
-        .toran-flower{transform-origin:center}
-        @keyframes sway {0%,100%{transform:translateY(0)} 50%{transform:translateY(4px)}}
-
-        .mandap{display:flex; align-items:flex-end; justify-content:center; bottom:4vh}
-        .pillar{
-          width:70px; height:42vh; margin:0 18vw; border-radius:10px;
-          background:
-            linear-gradient(#b45309,#92400e),
-            repeating-linear-gradient(90deg,transparent 0 8px, rgba(255,255,255,.08) 8px 9px);
-          box-shadow: inset 0 0 0 2px rgba(255,255,255,.15), 0 8px 30px rgba(0,0,0,.2);
-        }
-        .pillar.left{margin-left:6vw}
-        .pillar.right{margin-right:6vw}
-
-        .fire{position:absolute; bottom:5vh; width:120px; height:120px; border-radius:12px;
-          background: radial-gradient(closest-side, rgba(255,235,165,.55), transparent 70%);
-          display:flex; align-items:flex-end; justify-content:center; filter: drop-shadow(0 0 16px rgba(255,153,0,.25));
-        }
-        .flame{position:absolute; bottom:18px; width:50px; height:70px; border-radius:50% 50% 50% 50%;
-          background: radial-gradient(circle at 50% 30%, #ffe9a8, #ffb347 50%, #ff7a18 80%);
-          transform-origin:50% 100%; opacity:.95; mix-blend:screen;
-        }
-        .f1{animation:flame 1.8s ease-in-out infinite}
-        .f2{width:34px;height:50px;left:22px;animation:flame 1.6s ease-in-out infinite .2s}
-        .f3{width:22px;height:34px;left:40px;animation:flame 1.4s ease-in-out infinite .4s}
-        @keyframes flame {0%,100%{transform:translateY(0) rotate(-2deg)} 50%{transform:translateY(-6px) rotate(2deg)}}
-
-        .smoke{position:absolute; bottom:70px; width:60px; height:60px; border-radius:50%;
-          background: radial-gradient(#ffffff55,#ffffff00 70%); filter:blur(2px); opacity:.5;
-        }
-        .s1{animation:smoke 5s linear infinite}
-        .s2{left:24px; animation:smoke 6s linear infinite 1s}
-        @keyframes smoke {0%{transform:translateY(0) scale(.6)} 100%{transform:translateY(-90px) scale(1.3); opacity:0}}
-
-        .diyas{position:absolute; bottom:4vh; width:100%; display:flex; justify-content:space-between; padding:0 8vw}
-        .diya{position:relative; width:74px; height:34px; border-radius:20px 20px 0 0; background:#8b4513; box-shadow:inset 0 -6px 0 0 #5d2e0f}
-        .diya span{position:absolute; left:50%; top:-18px; width:16px; height:28px; transform:translateX(-50%);
-          background: radial-gradient(circle at 50% 30%, #fff5cc, #ffd281 55%, #ff9933 80%); border-radius:50%;
-          animation:flicker 2.4s ease-in-out infinite; filter:drop-shadow(0 0 12px #ffc36b);
-        }
-        @keyframes flicker {0%,100%{transform:translateX(-50%) scale(1)} 40%{transform:translateX(-52%) scale(1.08)} 70%{transform:translateX(-48%) scale(.94)}}
-
-        .petals{position:absolute; inset:0; pointer-events:none}
-        .petals span{
-          position:absolute; top:-8vh; background:linear-gradient(45deg,#ffd6e7,#ff8fb3); border-radius:70% 30% 70% 30% / 60% 40% 60% 40%;
-          box-shadow:0 0 6px rgba(255,120,140,.35); opacity:.9; animation:petalFall linear infinite;
-        }
-        @keyframes petalFall {
-          0%{ transform: translateY(-10vh) translateX(0) rotate(0deg); }
-          50%{ transform: translateY(50vh) translateX(-20vw) rotate(200deg); }
-          100%{ transform: translateY(110vh) translateX(-40vw) rotate(520deg); opacity:.6;}
+        :root {
+          --primary-maroon: #7f1d1d;
+          --secondary-maroon: #991b1b;
+          --accent-gold: #d4af37;
+          --light-gold: #f7e7b1;
+          --cream: #fefdfb;
+          --warm-white: #faf9f7;
+          --text-dark: #1a1a1a;
+          --shadow-soft: 0 10px 40px rgba(0,0,0,0.1);
+          --shadow-medium: 0 20px 60px rgba(0,0,0,0.15);
+          --border-elegant: 1px solid rgba(212,175,55,0.3);
         }
 
-        .vignette{position:absolute; inset:0; background:radial-gradient(120% 80% at 50% 20%, transparent, rgba(0,0,0,.28)),
-                                            radial-gradient(140% 100% at 50% 100%, rgba(120,30,10,.2), transparent 60%);}
+        * { box-sizing: border-box; }
+        
+        body {
+          margin: 0;
+          background: var(--cream);
+          color: var(--text-dark);
+          font-family: 'Crimson Text', serif;
+          line-height: 1.6;
+          overflow-x: hidden;
+        }
 
-        /* content cosmetics */
-        header h1, header p { text-shadow: 0 2px 8px rgba(0,0,0,.25); }
-        .countdown{display:flex; justify-content:center; gap:1rem; margin:2rem 0}
-        .countdown .box{width:5rem; padding:.75rem; text-align:center; background:rgba(106,4,15,.08); border:1px solid rgba(106,4,15,.25); border-radius:.75rem; backdrop-filter:blur(2px); display: flex; flex-direction: column; align-items: center;}
-        .countdown .num{font-size:2.2rem; font-family:'Cinzel Decorative',cursive; color:var(--maroon-900)}
-        .countdown .unit{font-size:.7rem; text-transform:uppercase; letter-spacing:.2em; color:var(--maroon-800); margin-top: 0.25rem;}
-        .ornate-divider{display:flex; align-items:center; justify-content:center; gap:12px; margin:3rem auto}
-        .ornate-divider .line{height:1px; width:90px; background:linear-gradient(to right, transparent, rgba(106,4,15,.6))}
-        .ornate-divider .gem{width:28px; height:28px; color:var(--maroon-800)}
-        .btn-sound{position:fixed; right:16px; bottom:16px; z-index:20; border-radius:999px; padding:.65rem .8rem; background:rgba(0,0,0,.35); color:#fff; border:1px solid rgba(255,255,255,.35); backdrop-filter: blur(6px);}
-        .card{backdrop-filter: blur(6px); background:rgba(255,255,255,.65); border:1px solid rgba(212,175,55,.35); border-radius:14px; box-shadow:0 8px 30px rgba(0,0,0,.15); padding:1.25rem}
+        .font-playfair { font-family: 'Playfair Display', serif; }
+        .font-cinzel { font-family: 'Cinzel Decorative', cursive; }
+        .font-telugu { font-family: 'Tiro Telugu', serif; }
+
+        /* Enhanced site frame */
+        .enhanced-site::before {
+          content: "";
+          position: fixed;
+          inset: 12px;
+          border: 3px solid transparent;
+          background: linear-gradient(45deg, var(--accent-gold), transparent, var(--accent-gold)) border-box;
+          -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+          -webkit-mask-composite: xor;
+          mask-composite: exclude;
+          z-index: 50;
+          pointer-events: none;
+          opacity: 0.7;
+          filter: drop-shadow(0 0 10px rgba(212,175,55,0.3));
+        }
+
+        /* Enhanced background */
+        .bg-stage {
+          position: fixed;
+          inset: 0;
+          z-index: 0;
+          overflow: hidden;
+        }
+
+        .gradient-bg {
+          position: absolute;
+          inset: 0;
+          background: 
+            radial-gradient(circle at 20% 30%, rgba(212,175,55,0.15) 0%, transparent 50%),
+            radial-gradient(circle at 80% 70%, rgba(127,29,29,0.1) 0%, transparent 50%),
+            linear-gradient(135deg, #fefdfb 0%, #f9f7f4 50%, #f5f1eb 100%);
+        }
+
+        .particles {
+          position: absolute;
+          inset: 0;
+        }
+
+        .particle {
+          position: absolute;
+          width: 4px;
+          height: 4px;
+          background: radial-gradient(circle, rgba(212,175,55,0.8), transparent);
+          border-radius: 50%;
+          animation: float linear infinite;
+        }
+
+        @keyframes float {
+          0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+          10% { opacity: 1; }
+          90% { opacity: 1; }
+          100% { transform: translateY(-20vh) rotate(360deg); opacity: 0; }
+        }
+
+        .layer {
+          position: absolute;
+          inset: 0;
+        }
+
+        .temple {
+          animation: gentle-sway 60s ease-in-out infinite;
+        }
+
+        @keyframes gentle-sway {
+          0%, 100% { transform: translateX(0) scale(1); }
+          50% { transform: translateX(-1%) scale(1.01); }
+        }
+
+        .mandap-enhanced {
+          position: absolute;
+          bottom: 8vh;
+          left: 50%;
+          transform: translateX(-50%);
+          display: flex;
+          align-items: flex-end;
+          justify-content: center;
+          width: 60vw;
+          max-width: 800px;
+        }
+
+        .pillar-enhanced {
+          width: 80px;
+          height: 35vh;
+          background: linear-gradient(
+            to bottom,
+            #d4af37,
+            #b8860b 20%,
+            #8b4513 80%,
+            #5d2e0a
+          );
+          border-radius: 8px;
+          position: relative;
+          margin: 0 20vw;
+          box-shadow: 
+            inset 0 0 20px rgba(255,255,255,0.2),
+            0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .pillar-enhanced::before {
+          content: '';
+          position: absolute;
+          top: -20px;
+          left: -10px;
+          right: -10px;
+          height: 40px;
+          background: linear-gradient(to bottom, #d4af37, #b8860b);
+          border-radius: 12px;
+          box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .sacred-fire {
+          position: absolute;
+          bottom: -5vh;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 140px;
+          height: 140px;
+        }
+
+        .fire-base {
+          position: absolute;
+          bottom: 0;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 100px;
+          height: 30px;
+          background: radial-gradient(ellipse, #8b4513, #5d2e0a);
+          border-radius: 50%;
+          box-shadow: 0 0 20px rgba(139,69,19,0.5);
+        }
+
+        .fire-glow {
+          position: absolute;
+          bottom: 20px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 120px;
+          height: 120px;
+          background: radial-gradient(circle, rgba(255,165,0,0.3), transparent 70%);
+          border-radius: 50%;
+          filter: blur(10px);
+          animation: glow-pulse 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow-pulse {
+          0% { transform: translateX(-50%) scale(0.9); opacity: 0.6; }
+          100% { transform: translateX(-50%) scale(1.1); opacity: 0.9; }
+        }
+
+        .flame {
+          position: absolute;
+          bottom: 25px;
+          left: 50%;
+          background: radial-gradient(
+            ellipse 60% 80% at 50% 90%,
+            #fff5cc 0%,
+            #ffd700 30%,
+            #ff8c00 70%,
+            #ff4500 100%
+          );
+          border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+          transform-origin: 50% 100%;
+          filter: blur(0.5px);
+          mix-blend-mode: screen;
+        }
+
+        .enhanced-f1 {
+          width: 60px;
+          height: 80px;
+          margin-left: -30px;
+          animation: divine-flame 2.2s ease-in-out infinite;
+        }
+
+        .enhanced-f2 {
+          width: 40px;
+          height: 60px;
+          margin-left: -20px;
+          animation: divine-flame 1.8s ease-in-out infinite 0.3s;
+        }
+
+        .enhanced-f3 {
+          width: 28px;
+          height: 45px;
+          margin-left: -14px;
+          animation: divine-flame 1.5s ease-in-out infinite 0.6s;
+        }
+
+        @keyframes divine-flame {
+          0%, 100% { 
+            transform: translateY(0) rotate(-1deg) scaleX(1); 
+          }
+          25% { 
+            transform: translateY(-8px) rotate(1deg) scaleX(1.05); 
+          }
+          50% { 
+            transform: translateY(-4px) rotate(-0.5deg) scaleX(0.98); 
+          }
+          75% { 
+            transform: translateY(-6px) rotate(0.8deg) scaleX(1.02); 
+          }
+        }
+
+        .petals-enhanced {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+        }
+
+        .petal {
+          position: absolute;
+          top: -8vh;
+          background: linear-gradient(
+            45deg,
+            rgba(255, 182, 193, 0.9),
+            rgba(255, 105, 180, 0.8),
+            rgba(255, 69, 0, 0.7)
+          );
+          border-radius: 70% 30% 70% 30% / 60% 40% 60% 40%;
+          box-shadow: 
+            0 0 10px rgba(255, 105, 180, 0.4),
+            inset 0 0 5px rgba(255, 255, 255, 0.3);
+          animation: enhanced-petal-fall linear infinite;
+        }
+
+        @keyframes enhanced-petal-fall {
+          0% { 
+            transform: translateY(-10vh) translateX(0) rotate(0deg) scale(0.8); 
+            opacity: 0;
+          }
+          10% {
+            opacity: 1;
+            transform: translateY(10vh) translateX(-5vw) rotate(45deg) scale(1);
+          }
+          90% {
+            opacity: 0.8;
+            transform: translateY(90vh) translateX(-30vw) rotate(450deg) scale(0.6);
+          }
+          100% { 
+            transform: translateY(110vh) translateX(-40vw) rotate(540deg) scale(0.3); 
+            opacity: 0;
+          }
+        }
+
+        .elegant-vignette {
+          position: absolute;
+          inset: 0;
+          background: 
+            radial-gradient(circle at 50% 20%, transparent 40%, rgba(0,0,0,0.1) 100%),
+            linear-gradient(to bottom, transparent 0%, rgba(127,29,29,0.05) 100%);
+          pointer-events: none;
+        }
+
+        /* Enhanced content styles */
+        .countdown {
+          display: flex;
+          justify-content: center;
+          gap: 1.5rem;
+          margin: 3rem 0;
+          flex-wrap: wrap;
+        }
+
+        .countdown-box {
+          min-width: 100px;
+          padding: 1.5rem 1rem;
+          text-align: center;
+          background: rgba(255, 255, 255, 0.9);
+          border: var(--border-elegant);
+          border-radius: 16px;
+          backdrop-filter: blur(20px);
+          box-shadow: var(--shadow-soft);
+          position: relative;
+          overflow: hidden;
+        }
+
+        .countdown-box::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 2px;
+          background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+        }
+
+        .countdown-num {
+          display: block;
+          font-size: 3rem;
+          font-family: 'Playfair Display', serif;
+          font-weight: 700;
+          color: var(--primary-maroon);
+          line-height: 1;
+          margin-bottom: 0.5rem;
+        }
+
+        .countdown-unit {
+          font-size: 0.85rem;
+          text-transform: uppercase;
+          letter-spacing: 0.15em;
+          color: var(--secondary-maroon);
+          font-weight: 600;
+        }
+
+        .ornate-divider {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 2rem;
+          margin: 4rem auto;
+          position: relative;
+        }
+
+        .line {
+          height: 2px;
+          width: 120px;
+          background: linear-gradient(
+            to right, 
+            transparent, 
+            var(--accent-gold) 20%, 
+            var(--accent-gold) 80%, 
+            transparent
+          );
+          position: relative;
+        }
+
+        .gem-container {
+          position: relative;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .gem-icon {
+          width: 36px;
+          height: 36px;
+          color: var(--accent-gold);
+          z-index: 2;
+          position: relative;
+          filter: drop-shadow(0 2px 8px rgba(212,175,55,0.3));
+        }
+
+        .gem-glow {
+          position: absolute;
+          width: 60px;
+          height: 60px;
+          background: radial-gradient(circle, rgba(212,175,55,0.2), transparent 70%);
+          border-radius: 50%;
+          animation: gem-pulse 3s ease-in-out infinite;
+        }
+
+        @keyframes gem-pulse {
+          0%, 100% { transform: scale(1); opacity: 0.5; }
+          50% { transform: scale(1.2); opacity: 0.8; }
+        }
+
+        .enhanced-card {
+          backdrop-filter: blur(25px);
+          background: rgba(255, 255, 255, 0.85);
+          border: var(--border-elegant);
+          border-radius: 20px;
+          box-shadow: var(--shadow-medium);
+          padding: 2.5rem;
+          position: relative;
+          overflow: hidden;
+        }
+
+        .enhanced-card::before {
+          content: '';
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 1px;
+          background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+        }
+
+        .icon-wrapper {
+          width: 80px;
+          height: 80px;
+          margin: 0 auto 1.5rem;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          background: linear-gradient(135deg, rgba(212,175,55,0.1), rgba(127,29,29,0.1));
+          border: 2px solid rgba(212,175,55,0.3);
+          position: relative;
+        }
+
+        .icon-wrapper::before {
+          content: '';
+          position: absolute;
+          inset: -2px;
+          border-radius: 50%;
+          background: linear-gradient(45deg, var(--accent-gold), transparent, var(--accent-gold));
+          opacity: 0;
+          transition: opacity 0.3s ease;
+        }
+
+        .enhanced-card:hover .icon-wrapper::before {
+          opacity: 0.3;
+        }
+
+        .btn-sound {
+          position: fixed;
+          right: 24px;
+          bottom: 24px;
+          z-index: 100;
+          border-radius: 50%;
+          width: 60px;
+          height: 60px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: rgba(255, 255, 255, 0.9);
+          color: var(--primary-maroon);
+          border: var(--border-elegant);
+          backdrop-filter: blur(20px);
+          box-shadow: var(--shadow-soft);
+          cursor: pointer;
+          transition: all 0.3s ease;
+        }
+
+        .btn-sound:hover {
+          transform: scale(1.1);
+          box-shadow: var(--shadow-medium);
+        }
+
+        .enhanced-header {
+          min-height: 100vh;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          text-align: center;
+          padding: 2rem;
+          position: relative;
+        }
+
+        .couple-names {
+          font-size: clamp(2.5rem, 8vw, 5rem);
+          font-family: 'Playfair Display', serif;
+          font-weight: 700;
+          color: var(--primary-maroon);
+          letter-spacing: 0.02em;
+          line-height: 1.1;
+          margin: 1rem 0;
+          text-shadow: 0 4px 20px rgba(127,29,29,0.2);
+        }
+
+        .blessing-text {
+          font-family: 'Tiro Telugu', serif;
+          font-size: clamp(1.2rem, 3vw, 1.8rem);
+          color: var(--accent-gold);
+          margin-bottom: 2rem;
+          text-shadow: 0 2px 10px rgba(212,175,55,0.3);
+        }
+
+        .union-text {
+          font-size: clamp(1rem, 2.5vw, 1.3rem);
+          color: var(--secondary-maroon);
+          font-weight: 600;
+          margin-top: 2rem;
+        }
+
+        .section-title {
+          font-family: 'Playfair Display', serif;
+          font-size: clamp(2rem, 5vw, 3.5rem);
+          color: var(--primary-maroon);
+          text-align: center;
+          margin-bottom: 3rem;
+          font-weight: 700;
+          letter-spacing: 0.02em;
+          position: relative;
+        }
+
+        .details-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+          gap: 2rem;
+          max-width: 1200px;
+          margin: 0 auto;
+        }
+
+        .venue-link {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          padding: 1rem 2rem;
+          background: var(--primary-maroon);
+          color: white;
+          text-decoration: none;
+          border-radius: 50px;
+          font-family: 'Playfair Display', serif;
+          font-weight: 600;
+          letter-spacing: 0.05em;
+          transition: all 0.3s ease;
+          box-shadow: var(--shadow-soft);
+        }
+
+        .venue-link:hover {
+          background: var(--secondary-maroon);
+          transform: translateY(-2px);
+          box-shadow: var(--shadow-medium);
+        }
+
+        @media (max-width: 768px) {
+          .countdown {
+            gap: 1rem;
+          }
+          
+          .countdown-box {
+            min-width: 80px;
+            padding: 1rem 0.75rem;
+          }
+          
+          .countdown-num {
+            font-size: 2rem;
+          }
+          
+          .enhanced-card {
+            padding: 1.5rem;
+          }
+          
+          .details-grid {
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+          }
+        }
       `}</style>
 
-      <main className="max-w-5xl mx-auto relative z-10">
-        <button className="btn-sound" onClick={()=>setSound(s=>!s)} title="Toggle ambience">
-          {sound ? <Volume2 size={20}/> : <VolumeX size={20}/> }
+      <main className="max-w-6xl mx-auto relative z-10">
+        <button 
+          className="btn-sound" 
+          onClick={() => setSound(s => !s)} 
+          title="Toggle ambient sound"
+        >
+          {sound ? <Volume2 size={24}/> : <VolumeX size={24}/> }
         </button>
 
-        <header className="min-h-screen flex flex-col justify-center items-center text-center p-6">
-          <motion.div initial={{ opacity:0, y:-20 }} animate={{ opacity:1, y:0 }} transition={{ duration:1.4, ease:'easeOut' }}>
-            <p className="font-telugu text-2xl" style={{color:'var(--gold)'}}>శ్రీరస్తు శుభమస్తు</p>
-            <h1 className="font-cinzel text-4xl md:text-6xl my-4" style={{color:'var(--maroon-900)', letterSpacing:'.12em'}}>Lakshmi Prasanna</h1>
-            <p className="text-3xl" style={{color:'var(--gold)'}}>&</p>
-            <h1 className="font-cinzel text-4xl md:text-6xl my-4" style={{color:'var(--maroon-900)', letterSpacing:'.12em'}}>Naga Sai Gowri Shankar</h1>
-            <p className="text-lg md:text-xl mt-6" style={{color:'var(--maroon-800)'}}>invite you to celebrate their union</p>
+        <header className="enhanced-header">
+          <motion.div 
+            initial={{ opacity: 0, y: -30 }} 
+            animate={{ opacity: 1, y: 0 }} 
+            transition={{ duration: 1.2, ease: 'easeOut' }}
+          >
+            <div className="blessing-text">శ్రీరస్తు శుభమస్తు</div>
+            
+            <motion.h1 
+              className="couple-names"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 1.5, delay: 0.3 }}
+            >
+              Lakshmi Prasanna
+            </motion.h1>
+            
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 1, delay: 0.8 }}
+              className="text-4xl my-6"
+              style={{ color: 'var(--accent-gold)' }}
+            >
+              <Heart className="inline-block w-8 h-8 mx-4" />
+            </motion.div>
+            
+            <motion.h1 
+              className="couple-names"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 1.5, delay: 0.6 }}
+            >
+              Naga Sai Gowri Shankar
+            </motion.h1>
+            
+            <motion.p 
+              className="union-text"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 1.2 }}
+            >
+              invite you to celebrate their sacred union
+            </motion.p>
           </motion.div>
         </header>
 
         <AnimatedSection>
-          <h2 className="font-cinzel text-3xl md:text-4xl text-center" style={{letterSpacing:'.2em'}}>The Celebration Begins In</h2>
+          <h2 className="section-title">The Sacred Union Begins In</h2>
           <Countdown />
         </AnimatedSection>
 
         <OrnateDivider />
 
-        <AnimatedSection>
-          <div className="text-center max-w-3xl mx-auto card">
+        <AnimatedSection delay={0.2}>
+          <div className="text-center max-w-4xl mx-auto enhanced-card">
             <p className="text-xl md:text-2xl leading-relaxed">
-              With hearts full of joy and by the grace of our families,
+              With hearts full of joy and by the divine blessings of our families,
               <br />
-              <span style={{color:'var(--maroon-800)', fontWeight:600}}>Smt. & Sri Jayanthi Kameswara Sharma, Subba Lakshmi</span>
+              <strong style={{color:'var(--primary-maroon)', fontWeight:700}}>
+                Smt. & Sri Jayanthi Kameswara Sharma, Subba Lakshmi
+              </strong>
               <br /> & <br />
-              <span style={{color:'var(--maroon-800)', fontWeight:600}}>Smt. & Sri Jayanthi Ram Prasad Sharma, Lakshmi Subhadra</span>
+              <strong style={{color:'var(--primary-maroon)', fontWeight:700}}>
+                Smt. & Sri Jayanthi Ram Prasad Sharma, Lakshmi Subhadra
+              </strong>
               <br />
-              we request the honor of your presence as we tie the knot.
+              we humbly request the honor of your gracious presence as we begin our journey together.
             </p>
           </div>
         </AnimatedSection>
 
         <OrnateDivider />
 
-        <AnimatedSection>
-          <div className="max-w-4xl mx-auto text-center">
-            <h2 className="font-cinzel text-3xl md:text-4xl mb-10" style={{letterSpacing:'.2em'}}>The Celebration Details</h2>
-            <div className="grid md:grid-cols-3 gap-6">
-              <div className="card">
-                <div className="w-16 h-16 mx-auto mb-3 flex items-center justify-center rounded-full" style={{border:'1px solid rgba(106,4,15,.25)'}}><Calendar className="text-maroon-800"/></div>
-                <h3 className="font-cinzel text-2xl">Date</h3>
-                <p className="text-lg mt-2">Monday, 18th August 2025</p>
+        <AnimatedSection delay={0.3}>
+          <h2 className="section-title">Celebration Details</h2>
+          <div className="details-grid">
+            <motion.div 
+              className="enhanced-card"
+              whileHover={{ y: -5 }}
+              transition={{ duration: 0.3 }}
+            >
+              <div className="icon-wrapper">
+                <Calendar size={36} color="var(--primary-maroon)"/>
               </div>
-              <div className="card">
-                <div className="w-16 h-16 mx-auto mb-3 flex items-center justify-center rounded-full" style={{border:'1px solid rgba(106,4,15,.25)'}}><Clock className="text-maroon-800"/></div>
-                <h3 className="font-cinzel text-2xl">Muhurtham</h3>
-                <p className="text-lg mt-2">3:05 AM (Early Tuesday)</p>
+              <h3 className="font-playfair text-2xl font-semibold mb-2">Sacred Date</h3>
+              <p className="text-lg">Monday, 18th August 2025</p>
+            </motion.div>
+            
+            <motion.div 
+              className="enhanced-card"
+              whileHover={{ y: -5 }}
+              transition={{ duration: 0.3 }}
+            >
+              <div className="icon-wrapper">
+                <Clock size={36} color="var(--primary-maroon)"/>
               </div>
-              <div className="card">
-                <div className="w-16 h-16 mx-auto mb-3 flex items-center justify-center rounded-full" style={{border:'1px solid rgba(106,4,15,.25)'}}><Utensils className="text-maroon-800"/></div>
-                <h3 className="font-cinzel text-2xl">Dinner</h3>
-                <p className="text-lg mt-2">From 7:30 PM Onwards</p>
+              <h3 className="font-playfair text-2xl font-semibold mb-2">Auspicious Time</h3>
+              <p className="text-lg">3:05 AM (Early Tuesday)</p>
+              <p className="text-sm mt-1 text-gray-600">Muhurtham</p>
+            </motion.div>
+            
+            <motion.div 
+              className="enhanced-card"
+              whileHover={{ y: -5 }}
+              transition={{ duration: 0.3 }}
+            >
+              <div className="icon-wrapper">
+                <Utensils size={36} color="var(--primary-maroon)"/>
               </div>
+              <h3 className="font-playfair text-2xl font-semibold mb-2">Grand Feast</h3>
+              <p className="text-lg">From 7:30 PM Onwards</p>
+              <p className="text-sm mt-1 text-gray-600">Traditional Dinner</p>
+            </motion.div>
+          </div>
+        </AnimatedSection>
+
+        <OrnateDivider />
+
+        <AnimatedSection delay={0.4}>
+          <div className="text-center max-w-4xl mx-auto enhanced-card font-telugu">
+            <h2 className="font-playfair text-3xl md:text-4xl mb-6" style={{color:'var(--primary-maroon)'}}>
+              వివాహ మహోత్సవ ఆహ్వాన శుభ పత్రిక
+            </h2>
+            <div className="text-lg md:text-xl leading-relaxed mb-6" style={{color:'var(--secondary-maroon)'}}>
+              <em>
+                శ్లో|| శ్రీరామపత్నీ జనకస్య పుత్రీ సీతాంగనా సుందర కోమలాంగీ! <br/>
+                భూగర్భజాతా భువనైక మాతా వధూవరాభ్యాం వరదాభవంతు ||
+              </em>
+            </div>
+            <div className="text-lg leading-relaxed">
+              కావున ఏతత్ శుభ ముహూర్తమునకు తామెల్లరూ బంధుమిత్ర సపరివార సమేతముగా విచ్చేసి 
+              మదర్పిత చందన తాంబూలాది సత్కారములు స్వీకరించి నూతన వధూవరులను ఆశీర్వదించి 
+              మమ్మానందింపజేయ ప్రార్థన.
             </div>
           </div>
         </AnimatedSection>
 
         <OrnateDivider />
 
-        <AnimatedSection>
-          <div className="text-center max-w-3xl mx-auto card font-telugu text-xl leading-loose">
-            <h2 className="font-cinzel text-3xl md:text-4xl mb-4" style={{letterSpacing:'.2em'}}>వివాహ మహోత్సవ ఆహ్వాన శుభ పత్రిక</h2>
-            <p className="italic text-lg mb-6" style={{color:'var(--maroon-800)'}}>
-              శ్లో|| శ్రీరామపత్నీ జనకస్య పుత్రీ సీతాంగనా సుందర కోమలాంగీ! <br/>
-              భూగర్భజాతా భువనైక మాతా వధూవరాభ్యాం వరదాభవంతు !!
-            </p>
-            <p>
-              కావున ఏతత్ శుభ ముహూర్తమునకు తామెల్లరూ బంధుమిత్ర సపరివార సమేతముగా విచ్చేసి మదర్పిత చందన తాంబూలాది సత్కారములు స్వీకరించి
-              నూతన వధూవరులను ఆశీర్వదించి మమ్మానందింపజేయ ప్రార్థన.
-            </p>
-          </div>
-        </AnimatedSection>
-
-        <OrnateDivider />
-
-        <AnimatedSection>
-          <div className="text-center card">
-            <h2 className="font-cinzel text-3xl md:text-4xl mb-2" style={{letterSpacing:'.2em'}}>The Venue</h2>
-            <p className="font-telugu text-2xl mb-6" style={{color:'var(--gold)'}}>కళ్యాణవేదిక</p>
-            <div className="inline-flex items-center text-xl mb-6" style={{background:'rgba(0,0,0,.05)', padding:'1rem', borderRadius:'12px', border:'1px solid rgba(106,4,15,.2)'}}>
-              <MapPin className="w-6 h-6 mr-3 text-maroon-800"/><p>Sri Raghavendra Function Hall, Opp. Temple Toll Gate, Main Road, Annavaram.</p>
-            </div>
-            <a href="https://www.google.com/maps/dir/?api=1&destination=Sri+Raghavendra+Function+Hall,Main+Road,Annavaram" target="_blank" rel="noopener noreferrer"
-              className="font-cinzel" style={{display:'inline-block', padding:'0.9rem 1.6rem', borderRadius:'999px', background:'var(--maroon-800)', color:'#fff', letterSpacing:'.18em'}}>
+        <AnimatedSection delay={0.5}>
+          <div className="text-center enhanced-card">
+            <h2 className="section-title mb-2">The Sacred Venue</h2>
+            <p className="font-telugu text-2xl mb-8" style={{color:'var(--accent-gold)'}}>కళ్యాణవేదిక</p>
+            
+            <motion.div 
+              className="inline-flex items-center justify-center text-xl mb-8 p-6 rounded-2xl"
+              style={{
+                background:'rgba(255,255,255,0.7)', 
+                border:'2px solid rgba(212,175,55,0.2)',
+                backdropFilter: 'blur(10px)'
+              }}
+              whileHover={{ scale: 1.02 }}
+              transition={{ duration: 0.3 }}
+            >
+              <MapPin className="w-8 h-8 mr-4" style={{color:'var(--primary-maroon)'}}/> 
+              <div className="text-left">
+                <p className="font-semibold">Sri Raghavendra Function Hall</p>
+                <p className="text-lg">Opposite Temple Toll Gate, Main Road</p>
+                <p className="text-lg font-semibold" style={{color:'var(--accent-gold)'}}>Annavaram</p>
+              </div>
+            </motion.div>
+            
+            <motion.a 
+              href="https://www.google.com/maps/dir/?api=1&destination=Sri+Raghavendra+Function+Hall,Main+Road,Annavaram" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="venue-link"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              <MapPin size={20} />
               Get Directions
-            </a>
+            </motion.a>
           </div>
         </AnimatedSection>
 
-        <footer className="text-center py-20">
-          <h3 className="font-cinzel text-xl">With Best Compliments</h3>
-          <p className="font-telugu text-lg" style={{color:'var(--gold)'}}>ఆహ్వానించువారు</p>
-          <p className="text-lg">Smt. & Sri Jayanthi Ram Prasad Sharma, Lakshmi Subhadra</p>
-          <p className="text-md mt-1">Near & Dear</p>
-        </footer>
+        <OrnateDivider />
+
+        <AnimatedSection delay={0.6}>
+          <div className="text-center enhanced-card">
+            <h3 className="font-playfair text-2xl font-semibold mb-4">With Heartfelt Gratitude</h3>
+            <p className="font-telugu text-xl mb-4" style={{color:'var(--accent-gold)'}}>ఆహ్వానించువారు</p>
+            <div className="space-y-2">
+              <p className="text-xl font-semibold" style={{color:'var(--primary-maroon)'}}>
+                Smt. & Sri Jayanthi Ram Prasad Sharma
+              </p>
+              <p className="text-xl font-semibold" style={{color:'var(--primary-maroon)'}}>
+                Lakshmi Subhadra
+              </p>
+              <p className="text-lg mt-4" style={{color:'var(--secondary-maroon)'}}>
+                & Near Dear Ones
+              </p>
+            </div>
+          </div>
+        </AnimatedSection>
+
+        <motion.footer 
+          className="text-center py-20"
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          transition={{ duration: 0.8 }}
+        >
+          <div className="enhanced-card max-w-2xl mx-auto">
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+              className="w-16 h-16 mx-auto mb-6"
+            >
+              <Star className="w-full h-full" style={{color:'var(--accent-gold)'}} />
+            </motion.div>
+            <p className="text-xl font-semibold mb-2" style={{color:'var(--primary-maroon)'}}>
+              Your presence is the greatest blessing
+            </p>
+            <p className="font-telugu text-lg" style={{color:'var(--accent-gold)'}}>
+              మీ సన్నిధి మా అదృష్టం
+            </p>
+          </div>
+        </motion.footer>
       </main>
     </div>
   );
 }
-
