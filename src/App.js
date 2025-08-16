@@ -697,7 +697,7 @@ const WeddingStyles = () => (
 );
 
 // ========== UTIL & MINI-COMPS ==========
-const targetDate = new Date('2025-08-18T03:05:00');
+const targetDate = new Date('2025-08-19T03:05:00');
 
 const AnimatedSection = ({ children, className = '', delay = 0 }) => {
   const controls = useAnimation();
